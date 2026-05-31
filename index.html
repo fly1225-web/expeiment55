@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>矩阵乘法可视化 · 维度匹配与不匹配演示</title>
+    <style>
+        :root {
+            --bg: #f8f9fb;
+            --card-bg: #ffffff;
+            --text: #2c3e50;
+            --text-secondary: #5a6c7d;
+            --accent: #3b6df0;
+            --red: #e74c5e;
+            --red-light: #ffe8ec;
+            --blue: #2980b9;
+            --blue-light: #e3f0fb;
+            --green: #27ae60;
+            --green-light: #e6f9f1;
+            --orange: #f39c12;
+            --orange-light: #fff8ed;
+            --purple: #8e44ad;
+            --border: #e2e8f0;
+            --shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.10);
+            --radius: 16px;
+            --radius-sm: 10px;
+            --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            --font-mono: 'SF Mono', 'Cascadia Code', 'Consolas', 'Monaco', 'Source Code Pro', monospace;
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+            background: linear-gradient(160deg, #f0f4f9 0%, #f8f9fb 30%, #eef1f7 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 12px;
+            color: var(--text);
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .container {
+            width: 100%;
+            max-width: 1100px;
+            background: var(--card-bg);
+            border-radius: 20px;
+            box-shadow: var(--shadow-lg);
+            padding: 22px 24px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            border: 1px solid var(--border);
+        }
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .header .title-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .header .icon-box {
+            width: 42px;
+            height: 42px;
+            border-radius: 11px;
+            background: linear-gradient(135deg, #3b6df0, #8e44ad);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 19px;
+            font-weight: 700;
+            flex-shrink: 0;
+            box-shadow: 0 4px 14px rgba(59, 109, 240, 0.3);
+        }
+        .header h1 {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #1a2942;
+            letter-spacing: -0.01em;
+        }
+        .header .subtitle {
+            font-size: 0.74rem;
+            color: var(--text-secondary);
+            font-weight: 400;
+        }
+        .badge-row {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        .badge {
+            padding: 3px 9px;
+            border-radius: 14px;
+            font-size: 0.66rem;
+            font-weight: 600;
+            white-space: nowrap;
+            letter-spacing: 0.02em;
+        }
+        .badge-a {
+            background: var(--red-light);
+            color: #c0392b;
+        }
+        .badge-b {
+            background: var(--blue-light);
+            color: #2471a3;
+        }
+        .badge-c {
+            background: var(--green-light);
+            color: #1e8449;
+        }
+        .badge-error {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .controls-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 14px;
+            background: #fafbfd;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+        }
+        .dim-group {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.78rem;
+            font-weight: 600;
+        }
+        .dim-group button {
+            width: 28px;
+            height: 28px;
+            border-radius: 7px;
+            border: 1.5px solid var(--border);
+            background: #fff;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--accent);
+            transition: all var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+        .dim-group button:hover {
+            background: #e8edfd;
+            border-color: #3b6df0;
+        }
+        .dim-group button:active {
+            transform: scale(0.9);
+        }
+        .dim-group .dim-val {
+            font-family: var(--font-mono);
+            font-weight: 700;
+            color: var(--accent);
+            min-width: 20px;
+            text-align: center;
+            font-size: 0.9rem;
+        }
+        .dim-group .dim-val.mismatch {
+            color: #e74c5e;
+            animation: pulse-mismatch 0.8s ease-in-out infinite;
+        }
+        @keyframes pulse-mismatch {
+            0%,
+            100% {
+                color: #e74c5e;
+            }
+            50% {
+                color: #ff6b6b;
+            }
+        }
+        .dim-sep {
+            color: #999;
+            font-size: 0.8rem;
+            margin: 0 3px;
+        }
+        .btn {
+            padding: 7px 12px;
+            border-radius: 17px;
+            border: 1.5px solid var(--border);
+            background: #fff;
+            cursor: pointer;
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            transition: all var(--transition);
+            white-space: nowrap;
+            font-family: inherit;
+            outline: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+        }
+        .btn:hover {
+            background: #f5f7fa;
+            border-color: #bcc5d2;
+            transform: translateY(-1px);
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
+        }
+        .btn:active {
+            transform: scale(0.95);
+        }
+        .btn.btn-accent {
+            background: #3b6df0;
+            color: #fff;
+            border-color: #3b6df0;
+        }
+        .btn.btn-accent:hover {
+            background: #3562d9;
+        }
+        .btn.btn-outline {
+            border-color: #3b6df0;
+            color: #3b6df0;
+        }
+        .btn.btn-outline:hover {
+            background: #e8edfd;
+        }
+        .btn.btn-danger {
+            border-color: #e74c5e;
+            color: #e74c5e;
+        }
+        .btn.btn-danger:hover {
+            background: #fde8ec;
+        }
+        .btn.btn-warning {
+            border-color: #f39c12;
+            color: #e67e22;
+            background: #fff;
+        }
+        .btn.btn-warning:hover {
+            background: #fff8ed;
+            border-color: #e67e22;
+        }
+        .btn.btn-warning.active-mismatch {
+            background: #e74c5e;
+            color: #fff;
+            border-color: #c0392b;
+            animation: pulse-mismatch-btn 0.9s ease-in-out infinite;
+        }
+        @keyframes pulse-mismatch-btn {
+            0%,
+            100% {
+                box-shadow: 0 0 0 0 rgba(231, 76, 94, 0.45);
+            }
+            50% {
+                box-shadow: 0 0 0 12px rgba(231, 76, 94, 0);
+            }
+        }
+        .btn.btn-sm {
+            padding: 4px 9px;
+            font-size: 0.66rem;
+            border-radius: 12px;
+        }
+        .btn.active-demo {
+            background: #27ae60;
+            color: #fff;
+            border-color: #27ae60;
+            animation: pulse-btn 1.4s ease-in-out infinite;
+        }
+        @keyframes pulse-btn {
+            0%,
+            100% {
+                box-shadow: 0 0 0 0 rgba(39, 174, 96, 0.35);
+            }
+            50% {
+                box-shadow: 0 0 0 10px rgba(39, 174, 96, 0);
+            }
+        }
+
+        .matrices-area {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            padding: 8px 0;
+        }
+        .matrix-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+        .matrix-label {
+            font-weight: 700;
+            font-size: 0.85rem;
+            letter-spacing: 0.02em;
+        }
+        .matrix-label.label-a {
+            color: #c0392b;
+        }
+        .matrix-label.label-b {
+            color: #2471a3;
+        }
+        .matrix-label.label-c {
+            color: #1e8449;
+        }
+        .matrix-label.label-error {
+            color: #e74c5e;
+        }
+        .matrix-dim {
+            font-size: 0.65rem;
+            color: #8899aa;
+            font-family: var(--font-mono);
+        }
+        .matrix-dim.mismatch-dim {
+            color: #e74c5e;
+            font-weight: 700;
+            animation: pulse-mismatch 0.8s ease-in-out infinite;
+        }
+        .matrix-grid {
+            display: grid;
+            gap: 3px;
+            padding: 8px;
+            border-radius: 10px;
+            border: 2px solid #e0e0e0;
+            background: #fdfdfe;
+            transition: all var(--transition);
+            position: relative;
+        }
+        .matrix-grid.grid-a {
+            border-color: #f5c6cb;
+            background: #fffbfb;
+        }
+        .matrix-grid.grid-b {
+            border-color: #bcd4f0;
+            background: #fbfdff;
+        }
+        .matrix-grid.grid-b.mismatch-border {
+            border-color: #e74c5e !important;
+            box-shadow: 0 0 0 6px rgba(231, 76, 94, 0.12) !important;
+            animation: pulse-border 1s ease-in-out infinite;
+        }
+        @keyframes pulse-border {
+            0%,
+            100% {
+                box-shadow: 0 0 0 6px rgba(231, 76, 94, 0.12);
+            }
+            50% {
+                box-shadow: 0 0 0 14px rgba(231, 76, 94, 0.05);
+            }
+        }
+        .matrix-grid.grid-c {
+            border-color: #b7e4cf;
+            background: #fbfffc;
+            cursor: pointer;
+        }
+        .matrix-grid.grid-c.mismatch-disabled {
+            border-color: #e74c5e !important;
+            background: #fff5f5 !important;
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+        .matrix-cell {
+            width: 44px;
+            height: 38px;
+            text-align: center;
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            font-weight: 600;
+            border: 1.5px solid #e8e8e8;
+            border-radius: 6px;
+            background: #fff;
+            outline: none;
+            transition: all var(--transition);
+            color: #333;
+            min-width: 0;
+        }
+        .matrix-cell:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(59, 109, 240, 0.1);
+            z-index: 2;
+            position: relative;
+        }
+        .matrix-cell.cell-readonly {
+            cursor: pointer;
+            background: #f9fdf9;
+            border-color: #d5e8da;
+            color: #1e8449;
+            font-weight: 700;
+        }
+        .matrix-cell.cell-readonly:hover {
+            border-color: #27ae60;
+            box-shadow: 0 0 0 4px rgba(39, 174, 96, 0.12);
+            transform: scale(1.06);
+            z-index: 3;
+            position: relative;
+        }
+        .matrix-cell.cell-error {
+            background: #fff5f5 !important;
+            border-color: #f5c6cb !important;
+            color: #ccc !important;
+            cursor: not-allowed !important;
+            font-size: 0.65rem !important;
+            font-weight: 400 !important;
+        }
+        .matrix-cell.cell-error:hover {
+            transform: none !important;
+            box-shadow: none !important;
+        }
+        .matrix-cell.highlight-a {
+            background: #ffe8ec !important;
+            border-color: #e74c5e !important;
+            box-shadow: 0 0 0 4px rgba(231, 76, 94, 0.18) !important;
+            z-index: 2;
+            position: relative;
+        }
+        .matrix-cell.highlight-b {
+            background: #e3f0fb !important;
+            border-color: #2980b9 !important;
+            box-shadow: 0 0 0 4px rgba(41, 128, 185, 0.18) !important;
+            z-index: 2;
+            position: relative;
+        }
+        .matrix-cell.highlight-c {
+            background: #e6f9f1 !important;
+            border-color: #27ae60 !important;
+            box-shadow: 0 0 0 6px rgba(39, 174, 96, 0.22) !important;
+            z-index: 3;
+            position: relative;
+            transform: scale(1.08);
+        }
+        .operator-symbol {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #555;
+            padding: 0 4px;
+            flex-shrink: 0;
+        }
+        .bracket-left,
+        .bracket-right {
+            font-size: 2.8rem;
+            font-weight: 200;
+            color: #bbb;
+            line-height: 1;
+            flex-shrink: 0;
+            font-family: 'Georgia', 'Times New Roman', serif;
+        }
+
+        .error-banner {
+            display: none;
+            background: #fff5f5;
+            border: 2px solid #e74c5e;
+            border-radius: var(--radius-sm);
+            padding: 14px 18px;
+            text-align: center;
+            color: #c0392b;
+            font-weight: 700;
+            font-size: 0.9rem;
+            letter-spacing: 0.02em;
+            animation: shake 0.5s ease-in-out;
+        }
+        .error-banner.show {
+            display: block;
+        }
+        @keyframes shake {
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+            20% {
+                transform: translateX(-6px);
+            }
+            40% {
+                transform: translateX(6px);
+            }
+            60% {
+                transform: translateX(-4px);
+            }
+            80% {
+                transform: translateX(4px);
+            }
+        }
+        .error-banner .error-icon {
+            font-size: 1.5rem;
+            margin-right: 6px;
+        }
+        .error-banner .error-detail {
+            font-weight: 400;
+            font-size: 0.78rem;
+            color: #888;
+            margin-top: 4px;
+        }
+
+        .calc-panel {
+            background: #fdfdff;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            padding: 14px 18px;
+            min-height: 60px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            transition: all var(--transition);
+        }
+        .calc-panel.error-state {
+            border-color: #f5c6cb;
+            background: #fffbfb;
+        }
+        .calc-panel .calc-title {
+            font-weight: 700;
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            letter-spacing: 0.02em;
+        }
+        .calc-panel .calc-formula {
+            font-family: var(--font-mono);
+            font-size: 0.88rem;
+            color: #333;
+            line-height: 1.8;
+            letter-spacing: 0.03em;
+        }
+        .calc-panel .calc-formula .term-a {
+            color: #c0392b;
+            font-weight: 600;
+        }
+        .calc-panel .calc-formula .term-b {
+            color: #2471a3;
+            font-weight: 600;
+        }
+        .calc-panel .calc-formula .term-result {
+            color: #1e8449;
+            font-weight: 700;
+        }
+        .calc-panel .calc-formula .term-error {
+            color: #e74c5e;
+            font-weight: 700;
+            font-size: 0.95rem;
+        }
+        .calc-panel .calc-hint {
+            font-size: 0.68rem;
+            color: #aab5c2;
+            letter-spacing: 0.02em;
+        }
+
+        .info-strip {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            font-size: 0.68rem;
+            color: var(--text-secondary);
+            letter-spacing: 0.01em;
+            line-height: 1.5;
+            align-items: center;
+        }
+        .info-strip .dot {
+            display: inline-block;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            margin-right: 2px;
+            flex-shrink: 0;
+        }
+        .dot-red {
+            background: #e74c5e;
+        }
+        .dot-blue {
+            background: #2980b9;
+        }
+        .dot-green {
+            background: #27ae60;
+        }
+        .dot-orange {
+            background: #f39c12;
+        }
+        .kbd-hint {
+            font-size: 0.63rem;
+            color: #aab5c2;
+            text-align: center;
+            letter-spacing: 0.03em;
+        }
+        .kbd-hint kbd {
+            display: inline-block;
+            padding: 1px 5px;
+            border-radius: 3px;
+            background: #eef1f6;
+            border: 1px solid #d5dbe3;
+            font-family: var(--font-mono);
+            font-size: 0.58rem;
+            color: #5a6c7d;
+            margin: 0 1px;
+        }
+
+        @media (max-width: 700px) {
+            .matrices-area {
+                gap: 8px;
+            }
+            .matrix-cell {
+                width: 36px;
+                height: 32px;
+                font-size: 0.72rem;
+            }
+            .matrix-grid {
+                gap: 2px;
+                padding: 5px;
+            }
+            .operator-symbol {
+                font-size: 1.3rem;
+            }
+            .container {
+                padding: 12px 8px 10px;
+                gap: 10px;
+            }
+            .calc-panel .calc-formula {
+                font-size: 0.72rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <div class="header">
+            <div class="title-group">
+                <div class="icon-box">×</div>
+                <div>
+                    <h1>矩阵乘法可视化演示</h1>
+                    <div class="subtitle">行×列点积 · 维度匹配条件 · 交互高亮</div>
+                </div>
+            </div>
+            <div class="badge-row">
+                <span class="badge badge-a">矩阵 A</span>
+                <span class="badge badge-b">矩阵 B</span>
+                <span class="badge badge-c">结果 C</span>
+                <span class="badge badge-error" id="badge-mismatch" style="display:none;">⚠ 维度不匹配</span>
+            </div>
+        </div>
+
+        <!-- 错误横幅 -->
+        <div class="error-banner" id="error-banner">
+            <span class="error-icon">⚠️</span>
+            <strong>矩阵无法相乘！</strong>
+            <div class="error-detail" id="error-detail">
+                A 的列数 (<span id="err-a-cols">3</span>) ≠ B 的行数 (<span id="err-b-rows">2</span>)
+            </div>
+            <div class="error-detail">矩阵乘法要求：<strong>A的列数必须等于B的行数</strong></div>
+        </div>
+
+        <!-- 控制面板 -->
+        <div class="controls-row">
+            <span style="font-weight:600; font-size:0.8rem; color:#555;">维度：</span>
+            <div class="dim-group">
+                <span style="color:#c0392b;">A</span>
+                <span class="dim-sep">(</span>
+                <button id="btn-m-minus" title="减少A的行数">−</button>
+                <span class="dim-val" id="dim-m">2</span>
+                <button id="btn-m-plus" title="增加A的行数">+</button>
+                <span class="dim-sep">×</span>
+                <button id="btn-n-minus" title="减少共同维度">−</button>
+                <span class="dim-val" id="dim-n">3</span>
+                <button id="btn-n-plus" title="增加共同维度">+</button>
+                <span class="dim-sep">)</span>
+            </div>
+            <span style="color:#888;">&nbsp;×&nbsp;</span>
+            <div class="dim-group">
+                <span style="color:#2471a3;">B</span>
+                <span class="dim-sep">(</span>
+                <button id="btn-br-minus" title="减少B的行数">−</button>
+                <span class="dim-val" id="dim-br">3</span>
+                <button id="btn-br-plus" title="增加B的行数">+</button>
+                <span class="dim-sep">×</span>
+                <button id="btn-p-minus" title="减少B的列数">−</button>
+                <span class="dim-val" id="dim-p">2</span>
+                <button id="btn-p-plus" title="增加B的列数">+</button>
+                <span class="dim-sep">)</span>
+            </div>
+            <span style="color:#888; font-size:0.75rem;">→ C(<span id="dim-c-m">2</span>×<span id="dim-c-p">2</span>)</span>
+            <button class="btn btn-sm btn-outline" id="btn-preset-2x2">2×2 × 2×2</button>
+            <button class="btn btn-sm btn-outline" id="btn-preset-3x3">3×3 × 3×3</button>
+            <button class="btn btn-sm btn-warning" id="btn-toggle-mismatch" title="切换维度匹配/不匹配模式">⚠ 维度不匹配</button>
+            <button class="btn btn-sm btn-accent" id="btn-demo">▶ 自动演示</button>
+            <button class="btn btn-sm btn-danger" id="btn-reset">↺ 重置</button>
+        </div>
+
+        <!-- 矩阵展示区 -->
+        <div class="matrices-area" id="matrices-area">
+            <!-- 矩阵A -->
+            <div class="matrix-wrapper">
+                <div class="matrix-label label-a">矩阵 A</div>
+                <div class="matrix-dim" id="dim-label-a">2 × 3</div>
+                <div class="matrix-grid grid-a" id="grid-a"></div>
+            </div>
+            <span class="operator-symbol" id="op-symbol">×</span>
+            <!-- 矩阵B -->
+            <div class="matrix-wrapper">
+                <div class="matrix-label label-b">矩阵 B</div>
+                <div class="matrix-dim" id="dim-label-b">3 × 2</div>
+                <div class="matrix-grid grid-b" id="grid-b"></div>
+            </div>
+            <span class="operator-symbol" id="eq-symbol">=</span>
+            <!-- 矩阵C -->
+            <div class="matrix-wrapper" id="wrapper-c">
+                <div class="matrix-label label-c" id="label-c">结果 C</div>
+                <div class="matrix-dim" id="dim-label-c">2 × 2</div>
+                <div class="matrix-grid grid-c" id="grid-c"></div>
+            </div>
+        </div>
+
+        <!-- 计算过程面板 -->
+        <div class="calc-panel" id="calc-panel">
+            <div class="calc-title">📐 计算过程</div>
+            <div class="calc-formula" id="calc-formula">—</div>
+            <div class="calc-hint" id="calc-hint">🖱 点击绿色结果矩阵中的元素查看计算过程</div>
+        </div>
+
+        <!-- 信息栏 -->
+        <div class="info-strip">
+            <span><span class="dot dot-red"></span> A的行（被高亮）</span>
+            <span>|</span>
+            <span><span class="dot dot-blue"></span> B的列（被高亮）</span>
+            <span>|</span>
+            <span><span class="dot dot-green"></span> 点击C查看点积过程</span>
+            <span>|</span>
+            <span><span class="dot dot-orange"></span> ⚠ 按钮演示维度不匹配</span>
+        </div>
+        <div class="kbd-hint">
+            💡 <kbd>点击</kbd> 结果元素查看计算 · <kbd>⚠</kbd> 切换不匹配模式 · <kbd>M</kbd> 快速切换 · <kbd>空格</kbd> 演示
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // ──────────────── 状态 ────────────────
+            let m = 2; // A的行数
+            let n = 3; // A的列数
+            let bRows = 3; // B的行数（可独立于n）
+            let p = 2; // B的列数
+            let mismatchMode = false; // 是否处于维度不匹配模式
+            let matrixA = [];
+            let matrixB = [];
+            let matrixC = [];
+            let canMultiply = true;
+            let highlightedRow = -1;
+            let highlightedCol = -1;
+            let demoRunning = false;
+            let demoInterval = null;
+            let demoIdx = 0;
+
+            // ──────────────── DOM引用 ────────────────
+            const gridA = document.getElementById('grid-a');
+            const gridB = document.getElementById('grid-b');
+            const gridC = document.getElementById('grid-c');
+            const calcFormula = document.getElementById('calc-formula');
+            const calcHint = document.getElementById('calc-hint');
+            const calcPanel = document.getElementById('calc-panel');
+            const dimLabelA = document.getElementById('dim-label-a');
+            const dimLabelB = document.getElementById('dim-label-b');
+            const dimLabelC = document.getElementById('dim-label-c');
+            const dimM = document.getElementById('dim-m');
+            const dimN = document.getElementById('dim-n');
+            const dimBr = document.getElementById('dim-br');
+            const dimP = document.getElementById('dim-p');
+            const dimCM = document.getElementById('dim-c-m');
+            const dimCP = document.getElementById('dim-c-p');
+            const errorBanner = document.getElementById('error-banner');
+            const errorDetail = document.getElementById('error-detail');
+            const errACols = document.getElementById('err-a-cols');
+            const errBRows = document.getElementById('err-b-rows');
+            const badgeMismatch = document.getElementById('badge-mismatch');
+            const btnToggleMismatch = document.getElementById('btn-toggle-mismatch');
+            const labelC = document.getElementById('label-c');
+            const wrapperC = document.getElementById('wrapper-c');
+            const opSymbol = document.getElementById('op-symbol');
+            const eqSymbol = document.getElementById('eq-symbol');
+
+            // ──────────────── 初始化矩阵 ────────────────
+            function initMatrices() {
+                matrixA = [];
+                for (let i = 0; i < m; i++) {
+                    matrixA[i] = [];
+                    for (let j = 0; j < n; j++) {
+                        matrixA[i][j] = (i + 1) * (j + 1);
+                    }
+                }
+                matrixB = [];
+                for (let i = 0; i < bRows; i++) {
+                    matrixB[i] = [];
+                    for (let j = 0; j < p; j++) {
+                        matrixB[i][j] = (i + 1) * 3 + (j + 1) * 2;
+                    }
+                }
+                canMultiply = (n === bRows);
+                if (canMultiply) {
+                    computeC();
+                } else {
+                    matrixC = [];
+                }
+                highlightedRow = -1;
+                highlightedCol = -1;
+            }
+
+            function computeC() {
+                if (!canMultiply) return;
+                matrixC = [];
+                for (let i = 0; i < m; i++) {
+                    matrixC[i] = [];
+                    for (let j = 0; j < p; j++) {
+                        let sum = 0;
+                        for (let k = 0; k < n; k++) {
+                            sum += matrixA[i][k] * matrixB[k][j];
+                        }
+                        matrixC[i][j] = sum;
+                    }
+                }
+            }
+
+            // ──────────────── 渲染矩阵 ────────────────
+            function renderMatrix(container, matrix, rows, cols, isReadonly, gridClass, matrixId) {
+                container.innerHTML = '';
+                container.style.gridTemplateColumns = `repeat(${cols}, auto)`;
+                container.style.gridTemplateRows = `repeat(${rows}, auto)`;
+                for (let i = 0; i < rows; i++) {
+                    for (let j = 0; j < cols; j++) {
+                        const cell = document.createElement('input');
+                        cell.type = 'number';
+                        cell.value = (matrix[i] && matrix[i][j] !== undefined) ? matrix[i][j] : '';
+                        cell.step = 'any';
+                        cell.className = 'matrix-cell';
+                        cell.dataset.row = i;
+                        cell.dataset.col = j;
+                        if (isReadonly) {
+                            cell.readOnly = true;
+                            if (canMultiply) {
+                                cell.classList.add('cell-readonly');
+                                cell.title = `C[${i+1}][${j+1}] — 点击查看计算过程`;
+                            } else {
+                                cell.classList.add('cell-error');
+                                cell.value = '?';
+                                cell.title = '无法计算：维度不匹配';
+                                cell.style.cursor = 'not-allowed';
+                            }
+                        } else {
+                            cell.title = matrixId === 'A' ? `A[${i+1}][${j+1}]` : `B[${i+1}][${j+1}]`;
+                        }
+                        cell.addEventListener('input', () => {
+                            if (!isReadonly) {
+                                const val = parseFloat(cell.value);
+                                if (!isNaN(val)) {
+                                    if (matrixId === 'A') {
+                                        if (i < matrixA.length && j < matrixA[i].length) {
+                                            matrixA[i][j] = val;
+                                        }
+                                    } else {
+                                        if (i < matrixB.length && j < matrixB[i].length) {
+                                            matrixB[i][j] = val;
+                                        }
+                                    }
+                                }
+                                if (canMultiply) {
+                                    computeC();
+                                }
+                                renderAll();
+                            }
+                        });
+                        if (isReadonly && canMultiply) {
+                            cell.addEventListener('click', (e) => {
+                                highlightCell(i, j);
+                            });
+                            cell.addEventListener('mouseenter', () => {
+                                highlightCell(i, j, true);
+                            });
+                            cell.addEventListener('mouseleave', () => {
+                                if (!demoRunning) {
+                                    clearHighlights();
+                                    highlightedRow = -1;
+                                    highlightedCol = -1;
+                                    updateCalcPanel(-1, -1);
+                                }
+                            });
+                        }
+                        container.appendChild(cell);
+                    }
+                }
+            }
+
+            function renderAll() {
+                // 更新维度标签
+                dimLabelA.textContent = `${m} × ${n}`;
+                dimLabelB.textContent = `${bRows} × ${p}`;
+                dimLabelC.textContent = canMultiply ? `${m} × ${p}` : '—';
+                dimM.textContent = m;
+                dimN.textContent = n;
+                dimBr.textContent = bRows;
+                dimP.textContent = p;
+                dimCM.textContent = canMultiply ? m : '?';
+                dimCP.textContent = canMultiply ? p : '?';
+
+                // 高亮不匹配的维度
+                if (!canMultiply) {
+                    dimN.classList.add('mismatch');
+                    dimBr.classList.add('mismatch');
+                    dimLabelB.classList.add('mismatch-dim');
+                } else {
+                    dimN.classList.remove('mismatch');
+                    dimBr.classList.remove('mismatch');
+                    dimLabelB.classList.remove('mismatch-dim');
+                }
+
+                renderMatrix(gridA, matrixA, m, n, false, 'grid-a', 'A');
+                renderMatrix(gridB, matrixB, bRows, p, false, 'grid-b', 'B');
+                if (canMultiply) {
+                    renderMatrix(gridC, matrixC, m, p, true, 'grid-c', 'C');
+                    gridC.parentElement.parentElement.querySelector('.matrix-label').textContent = '结果 C';
+                    gridC.parentElement.parentElement.querySelector('.matrix-label').className =
+                    'matrix-label label-c';
+                } else {
+                    renderMatrix(gridC, [], m, p, true, 'grid-c', 'C');
+                    gridC.parentElement.parentElement.querySelector('.matrix-label').textContent = '⚠ 无法计算';
+                    gridC.parentElement.parentElement.querySelector('.matrix-label').className =
+                    'matrix-label label-error';
+                }
+
+                // 更新错误横幅
+                if (!canMultiply) {
+                    errorBanner.classList.add('show');
+                    errACols.textContent = n;
+                    errBRows.textContent = bRows;
+                } else {
+                    errorBanner.classList.remove('show');
+                }
+
+                // 更新badge
+                badgeMismatch.style.display = canMultiply ? 'none' : 'inline-block';
+
+                // 更新面板状态
+                if (!canMultiply) {
+                    calcPanel.classList.add('error-state');
+                } else {
+                    calcPanel.classList.remove('error-state');
+                }
+
+                // 更新grid-b边框
+                const gridBElement = document.getElementById('grid-b');
+                if (!canMultiply) {
+                    gridBElement.classList.add('mismatch-border');
+                } else {
+                    gridBElement.classList.remove('mismatch-border');
+                }
+
+                // 更新grid-c
+                const gridCElement = document.getElementById('grid-c');
+                if (!canMultiply) {
+                    gridCElement.classList.add('mismatch-disabled');
+                } else {
+                    gridCElement.classList.remove('mismatch-disabled');
+                }
+
+                // 恢复高亮
+                if (highlightedRow >= 0 && highlightedCol >= 0 && canMultiply && !demoRunning) {
+                    applyHighlights(highlightedRow, highlightedCol);
+                }
+                if (!canMultiply) {
+                    clearHighlights();
+                    highlightedRow = -1;
+                    highlightedCol = -1;
+                    updateCalcPanel(-1, -1);
+                }
+            }
+
+            // ──────────────── 高亮逻辑 ────────────────
+            function clearHighlights() {
+                document.querySelectorAll('.matrix-cell').forEach(c => {
+                    c.classList.remove('highlight-a', 'highlight-b', 'highlight-c');
+                });
+            }
+
+            function applyHighlights(row, col) {
+                if (!canMultiply) return;
+                clearHighlights();
+                const cellsA = gridA.querySelectorAll('.matrix-cell');
+                cellsA.forEach(c => {
+                    if (parseInt(c.dataset.row) === row) {
+                        c.classList.add('highlight-a');
+                    }
+                });
+                const cellsB = gridB.querySelectorAll('.matrix-cell');
+                cellsB.forEach(c => {
+                    if (parseInt(c.dataset.col) === col) {
+                        c.classList.add('highlight-b');
+                    }
+                });
+                const cellsC = gridC.querySelectorAll('.matrix-cell');
+                cellsC.forEach(c => {
+                    if (parseInt(c.dataset.row) === row && parseInt(c.dataset.col) === col) {
+                        c.classList.add('highlight-c');
+                    }
+                });
+            }
+
+            function highlightCell(row, col, hoverOnly = false) {
+                if (!canMultiply) return;
+                if (!hoverOnly) {
+                    highlightedRow = row;
+                    highlightedCol = col;
+                }
+                applyHighlights(row, col);
+                updateCalcPanel(row, col);
+            }
+
+            function updateCalcPanel(row, col) {
+                if (!canMultiply) {
+                    calcFormula.innerHTML = '<span class="term-error">❌ 无法计算：A的列数(' + n + ') ≠ B的行数(' + bRows +
+                        ')</span>';
+                    calcHint.textContent = '⚠ 矩阵乘法要求A的列数必须等于B的行数';
+                    return;
+                }
+                if (row < 0 || col < 0 || row >= m || col >= p) {
+                    calcFormula.innerHTML = '<span style="color:#999;">—</span>';
+                    calcHint.textContent = '🖱 点击绿色结果矩阵中的元素查看计算过程';
+                    return;
+                }
+                let html = `<strong>C[${row+1}][${col+1}]</strong> = `;
+                const terms = [];
+                const termDetails = [];
+                for (let k = 0; k < n; k++) {
+                    const aVal = matrixA[row][k];
+                    const bVal = matrixB[k][col];
+                    terms.push(`<span class="term-a">${aVal}</span>×<span class="term-b">${bVal}</span>`);
+                    termDetails.push(`${aVal}×${bVal}=${(aVal*bVal).toFixed(1)}`);
+                }
+                html += terms.join(' + ');
+                html += ` = ${termDetails.join(' + ')}`;
+                html += ` = <span class="term-result">${matrixC[row][col].toFixed(2)}</span>`;
+                calcFormula.innerHTML = html;
+                calcHint.textContent = `📍 第${row+1}行 × 第${col+1}列的点积（共${n}对乘积求和）`;
+            }
+
+            // ──────────────── 维度调整 ────────────────
+            function changeDim(dimType, delta) {
+                if (demoRunning) stopDemo();
+                clearHighlights();
+                highlightedRow = -1;
+                highlightedCol = -1;
+                let oldM = m,
+                    oldN = n,
+                    oldBRows = bRows,
+                    oldP = p;
+                switch (dimType) {
+                    case 'm':
+                        m = Math.max(1, Math.min(5, m + delta));
+                        break;
+                    case 'n':
+                        n = Math.max(1, Math.min(5, n + delta));
+                        if (!mismatchMode) {
+                            bRows = n;
+                        }
+                        break;
+                    case 'br':
+                        if (mismatchMode) {
+                            bRows = Math.max(1, Math.min(5, bRows + delta));
+                        }
+                        break;
+                    case 'p':
+                        p = Math.max(1, Math.min(5, p + delta));
+                        break;
+                }
+                canMultiply = (n === bRows);
+                rebuildMatrices(oldM, oldN, oldBRows, oldP);
+                renderAll();
+                updateCalcPanel(-1, -1);
+            }
+
+            function rebuildMatrices(oldM, oldN, oldBRows, oldP) {
+                const newA = [];
+                for (let i = 0; i < m; i++) {
+                    newA[i] = [];
+                    for (let j = 0; j < n; j++) {
+                        newA[i][j] = (i < oldM && j < oldN && matrixA[i] && matrixA[i][j] !== undefined) ?
+                            matrixA[i][j] : (i + 1) * (j + 1);
+                    }
+                }
+                const newB = [];
+                for (let i = 0; i < bRows; i++) {
+                    newB[i] = [];
+                    for (let j = 0; j < p; j++) {
+                        newB[i][j] = (i < oldBRows && j < oldP && matrixB[i] && matrixB[i][j] !== undefined) ?
+                            matrixB[i][j] : (i + 1) * 3 + (j + 1) * 2;
+                    }
+                }
+                matrixA = newA;
+                matrixB = newB;
+                if (canMultiply) {
+                    computeC();
+                } else {
+                    matrixC = [];
+                }
+            }
+
+            function setPreset(newM, newN, newP) {
+                if (demoRunning) stopDemo();
+                clearHighlights();
+                highlightedRow = -1;
+                highlightedCol = -1;
+                m = newM;
+                n = newN;
+                bRows = newN;
+                p = newP;
+                mismatchMode = false;
+                canMultiply = true;
+                updateMismatchUI();
+                initMatrices();
+                renderAll();
+                updateCalcPanel(-1, -1);
+            }
+
+            // ──────────────── 不匹配模式切换 ────────────────
+            function toggleMismatchMode() {
+                if (demoRunning) stopDemo();
+                clearHighlights();
+                highlightedRow = -1;
+                highlightedCol = -1;
+                mismatchMode = !mismatchMode;
+                if (mismatchMode) {
+                    // 进入不匹配模式：将B的行数设为与n不同的值
+                    if (bRows === n) {
+                        bRows = (n === 1) ? 2 : Math.max(1, n - 1);
+                    }
+                    canMultiply = (n === bRows);
+                } else {
+                    // 退出不匹配模式：恢复B的行数等于n
+                    bRows = n;
+                    canMultiply = true;
+                }
+                updateMismatchUI();
+                rebuildMatrices(m, n, (mismatchMode ? bRows : n), p);
+                renderAll();
+                updateCalcPanel(-1, -1);
+            }
+
+            function updateMismatchUI() {
+                if (mismatchMode) {
+                    btnToggleMismatch.textContent = '✅ 恢复匹配';
+                    btnToggleMismatch.classList.add('active-mismatch');
+                    btnToggleMismatch.classList.remove('btn-warning');
+                    // 启用B行数按钮
+                    document.getElementById('btn-br-plus').style.opacity = '1';
+                    document.getElementById('btn-br-plus').style.pointerEvents = 'auto';
+                    document.getElementById('btn-br-minus').style.opacity = '1';
+                    document.getElementById('btn-br-minus').style.pointerEvents = 'auto';
+                } else {
+                    btnToggleMismatch.textContent = '⚠ 维度不匹配';
+                    btnToggleMismatch.classList.remove('active-mismatch');
+                    btnToggleMismatch.classList.add('btn-warning');
+                    // 禁用B行数按钮（自动跟随n）
+                    document.getElementById('btn-br-plus').style.opacity = '0.4';
+                    document.getElementById('btn-br-plus').style.pointerEvents = 'none';
+                    document.getElementById('btn-br-minus').style.opacity = '0.4';
+                    document.getElementById('btn-br-minus').style.pointerEvents = 'none';
+                    bRows = n;
+                }
+            }
+
+            // ──────────────── 自动演示 ────────────────
+            function startDemo() {
+                if (demoRunning) return;
+                if (!canMultiply) {
+                    // 不匹配时无法演示
+                    alert('⚠ 当前维度不匹配，无法进行自动演示。请先恢复维度匹配。');
+                    return;
+                }
+                demoRunning = true;
+                document.getElementById('btn-demo').textContent = '⏸ 停止';
+                document.getElementById('btn-demo').classList.add('active-demo');
+                demoIdx = 0;
+                const totalCells = m * p;
+
+                function stepDemo() {
+                    if (!demoRunning) return;
+                    const row = Math.floor(demoIdx / p);
+                    const col = demoIdx % p;
+                    highlightCell(row, col);
+                    highlightedRow = row;
+                    highlightedCol = col;
+                    demoIdx = (demoIdx + 1) % totalCells;
+                    demoInterval = setTimeout(stepDemo, 1400);
+                }
+                stepDemo();
+            }
+
+            function stopDemo() {
+                demoRunning = false;
+                document.getElementById('btn-demo').textContent = '▶ 自动演示';
+                document.getElementById('btn-demo').classList.remove('active-demo');
+                if (demoInterval) {
+                    clearTimeout(demoInterval);
+                    demoInterval = null;
+                }
+                clearHighlights();
+                highlightedRow = -1;
+                highlightedCol = -1;
+                updateCalcPanel(-1, -1);
+                renderAll();
+            }
+
+            function toggleDemo() {
+                demoRunning ? stopDemo() : startDemo();
+            }
+
+            // ──────────────── 事件绑定 ────────────────
+            document.getElementById('btn-m-plus').addEventListener('click', () => changeDim('m', 1));
+            document.getElementById('btn-m-minus').addEventListener('click', () => changeDim('m', -1));
+            document.getElementById('btn-n-plus').addEventListener('click', () => changeDim('n', 1));
+            document.getElementById('btn-n-minus').addEventListener('click', () => changeDim('n', -1));
+            document.getElementById('btn-br-plus').addEventListener('click', () => changeDim('br', 1));
+            document.getElementById('btn-br-minus').addEventListener('click', () => changeDim('br', -1));
+            document.getElementById('btn-p-plus').addEventListener('click', () => changeDim('p', 1));
+            document.getElementById('btn-p-minus').addEventListener('click', () => changeDim('p', -1));
+            document.getElementById('btn-preset-2x2').addEventListener('click', () => setPreset(2, 2, 2));
+            document.getElementById('btn-preset-3x3').addEventListener('click', () => setPreset(3, 3, 3));
+            document.getElementById('btn-toggle-mismatch').addEventListener('click', toggleMismatchMode);
+            document.getElementById('btn-demo').addEventListener('click', toggleDemo);
+            document.getElementById('btn-reset').addEventListener('click', () => {
+                stopDemo();
+                clearHighlights();
+                highlightedRow = -1;
+                highlightedCol = -1;
+                m = 2;
+                n = 3;
+                bRows = 3;
+                p = 2;
+                mismatchMode = false;
+                canMultiply = true;
+                updateMismatchUI();
+                initMatrices();
+                renderAll();
+                updateCalcPanel(-1, -1);
+            });
+
+            // 键盘快捷键
+            document.addEventListener('keydown', e => {
+                if (e.target.tagName === 'INPUT' && e.target.type === 'number') return;
+                if (e.target.tagName === 'TEXTAREA') return;
+                if (e.target.isContentEditable) return;
+                switch (e.key) {
+                    case ' ':
+                        e.preventDefault();
+                        toggleDemo();
+                        break;
+                    case 'm':
+                    case 'M':
+                        if (!e.ctrlKey && !e.metaKey) {
+                            e.preventDefault();
+                            toggleMismatchMode();
+                        }
+                        break;
+                    case 'r':
+                    case 'R':
+                        if (!e.ctrlKey && !e.metaKey) {
+                            stopDemo();
+                            clearHighlights();
+                            highlightedRow = -1;
+                            highlightedCol = -1;
+                            m = 2;
+                            n = 3;
+                            bRows = 3;
+                            p = 2;
+                            mismatchMode = false;
+                            canMultiply = true;
+                            updateMismatchUI();
+                            initMatrices();
+                            renderAll();
+                            updateCalcPanel(-1, -1);
+                        }
+                        break;
+                    case '1':
+                        setPreset(2, 2, 2);
+                        break;
+                    case '2':
+                        setPreset(2, 3, 2);
+                        break;
+                    case '3':
+                        setPreset(3, 3, 3);
+                        break;
+                }
+            });
+
+            // ──────────────── 初始渲染 ────────────────
+            updateMismatchUI();
+            initMatrices();
+            renderAll();
+            updateCalcPanel(-1, -1);
+
+            console.log('✅ 矩阵乘法可视化演示已就绪（含维度不匹配功能）');
+            console.log('   ⚠ 点击"维度不匹配"按钮观察无法相乘的情况');
+            console.log('   🟡 编辑A和B的值，C实时更新');
+            console.log('   🟢 点击/悬停C的元素查看高亮和计算过程');
+            console.log('   ▶ 自动演示遍历所有结果元素');
+            console.log('   ⌨ 快捷键: M 切换不匹配 | 空格 演示 | R 重置');
+        })();
+    </script>
+</body>
+</html>
